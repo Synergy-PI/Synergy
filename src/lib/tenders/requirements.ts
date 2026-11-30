@@ -90,6 +90,8 @@ function parseMarker(line: string): Marker | null {
     // "12 (doze) meses" no início de uma linha quebrada não é a cláusula 12.
     if (level === 1 && !dot && !/^[A-ZÁÉÍÓÚÂÊÔÃÕÇ]{2}/.test(rest)) return null;
     if (level === 1 && Number(number) > MAX_TOP_LEVEL_NUMBER) return null;
+    // Remissão quebrada no início da linha ("13.1.1 a 13.1.10 por meio de..."): continua a frase anterior.
+    if (/^(a|e|ou|at[eé])\s+\d/.test(rest)) return null;
     return { kind: 'num', label: number, level, rest };
   }
   const letter = LETTER.exec(line);
@@ -258,12 +260,68 @@ const PROCEDURAL_ANYWHERE =
 const DELIVERABLE =
   /\b(atestados?|certidao|certidoes|prova de|balanco|registro ou inscricao|comprovante|alvara|licenca de|contrato social|ato constitutivo|indices?|capital|patrimonio liquido)\b/;
 
+/**
+ * Parágrafos de rito que os modelos de edital da Lei 14.133 (AGU e derivados) repetem quase iguais.
+ * Citam certidões e atestados, mas não pedem nada à empresa: "A verificação pelo pregoeiro, em sítios
+ * eletrônicos oficiais...", "É dever do licitante conferir a exatidão dos seus dados no SICAF...".
+ */
+const BOILERPLATE_PROCEDURE = new RegExp(
+  [
+    '^a verificacao,? (pel[oa]|no sicaf|em sitios)',
+    '^e (de responsabilidade|dever) d[oa] (licitante|interessad[oa]|fornecedor)',
+    '^apos a entrega dos documentos',
+    '^(se|caso) o consorcio',
+    '^(os integrantes|as empresas integrantes) do consorcio',
+    '^(a empresa lider|tratando-se de consorcio|qualquer (uma )?das consorciadas)',
+    '^quando permitida a participacao',
+    '^o (licitante|fornecedor) estrangeiro',
+    '^o fornecedor enquadrado como microempreendedor individual que pretenda',
+    '^(se|caso) nao constar (o )?prazo de validade',
+    '^os originais ou copias autenticadas',
+    '^ressalvado o disposto',
+    '^e facultad[oa] ao',
+    '^o desatendimento de exigencias formais',
+    '^(somente )?serao disponibilizad',
+    '^(findo|encerrado|decorrido) o prazo',
+    '^o interessado,? para efeitos de habilitacao',
+    '^a consulta aos cadastros',
+    '^os licitantes encaminharao',
+    '^o prazo para (a )?manifestac',
+    '^manifestacoes encaminhadas',
+    '^os requisitos de habilitacao (para|deste)',
+    // Tratamento de ME/EPP (LC 123, art. 43): entregar mesmo com restrição e regularizar depois.
+    '(ainda|mesmo) que (esta )?(haja|apresente|apresentem) (alguma )?restricao',
+    'restricao (na|relativa a|quanto a|em sua) (comprovacao da )?regularidade fiscal',
+  ].join('|'),
+);
+
 function isProcedural(folded: string): boolean {
-  if (PROCEDURAL_ANYWHERE.test(folded)) return true;
+  if (BOILERPLATE_PROCEDURE.test(folded) || PROCEDURAL_ANYWHERE.test(folded)) return true;
   return PROCEDURAL_OPENER.test(folded) && !DELIVERABLE.test(folded);
 }
 
-type Zone = { level: number };
+/**
+ * Seção de habilitação aberta. `chapter` é o número do capítulo onde ela começou ("8" em "8.3 DA
+ * HABILITAÇÃO"); fica nulo quando a seção começa em um título sem numeração ou em um anexo.
+ */
+type Zone = { level: number; chapter: number | null };
+
+function chapterOf(clause: Clause): number | null {
+  return clause.kind === 'num' ? Number(clause.label.split('.')[0]) : null;
+}
+
+/**
+ * Subitem do capítulo seguinte ("9.1" numa seção aberta em "8."): o título do capítulo novo foi
+ * perdido na extração do PDF (fora de ordem, quebrado, colado a outra linha), mas a seção acabou.
+ * Itens de primeiro nível ("1.", "2.") não contam: muitos editais numeram assim a lista de documentos.
+ * Só o capítulo imediatamente seguinte conta: saltos maiores costumam ser remissões no meio do texto.
+ */
+function leavesChapter(zone: Zone, clause: Clause): boolean {
+  const chapter = chapterOf(clause);
+  return (
+    zone.chapter !== null && chapter !== null && clause.level >= 2 && chapter === zone.chapter + 1
+  );
+}
 
 /**
  * Requisitos de habilitação de um documento. Cada um mantém o texto literal da cláusula (nada é
@@ -282,7 +340,7 @@ export function extractRequirements(
     if (clause.kind === 'annex') {
       // O título do anexo pode ser a própria zona ("ANEXO II - DOCUMENTOS DE HABILITAÇÃO").
       const title = fold(clause.text).replace(/^anexo\s+\S+\s*[-–—:.]?\s*/, '');
-      zone = isZoneStart(title) ? { level: 0 } : null;
+      zone = isZoneStart(title) ? { level: 0, chapter: null } : null;
       groupCategory = null;
       continue;
     }
@@ -292,7 +350,9 @@ export function extractRequirements(
     if (inline && inline[3].length >= 12) {
       const category = headingCategory(fold(inline[2]));
       if (category) {
-        zone ??= { level: clause.level };
+        if (!zone || leavesChapter(zone, clause)) {
+          zone = { level: clause.level, chapter: chapterOf(clause) };
+        }
         groupCategory = category;
         groupLevel = clause.level;
         text = inline[3].trim();
@@ -304,12 +364,19 @@ export function extractRequirements(
 
     if (heading && isZoneStart(folded)) {
       // Um subtítulo dentro da zona atual só troca a categoria; fora dela, abre uma zona nova.
-      if (!zone || clause.level <= zone.level) zone = { level: clause.level };
+      if (!zone || clause.level <= zone.level || leavesChapter(zone, clause)) {
+        zone = { level: clause.level, chapter: chapterOf(clause) };
+      }
       groupCategory = headingCategory(folded);
       groupLevel = clause.level;
       continue;
     }
     if (!zone) continue;
+    if (leavesChapter(zone, clause)) {
+      zone = null;
+      groupCategory = null;
+      continue;
+    }
 
     const closesZone =
       (clause.kind === 'num' && clause.level <= zone.level) ||

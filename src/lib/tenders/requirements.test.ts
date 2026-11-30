@@ -148,6 +148,60 @@ ANEXO I - DOCUMENTOS DE HABILITAÇÃO
     expect(repeated).toHaveLength(1);
   });
 
+  it('encerra a seção no capítulo seguinte mesmo quando o título dele se perdeu no PDF', () => {
+    // Caso real (PNCP, nov/2026): o título do capítulo 8 saiu depois dos subitens e colado a outra
+    // linha. Sem ele, impugnações, recursos, contrato e sanções entravam como requisitos.
+    const lost = extractRequirements([
+      `6. DA HABILITAÇÃO
+6.1 Prova de inscrição no Cadastro Nacional de Pessoa Jurídica (CNPJ);
+6.2 Apresentação de no mínimo 01 (um) Atestado de Capacidade Técnica.
+7.1 Qualquer pessoa é parte legítima para impugnar o presente Edital por irregularidade.
+7.2 As impugnações deverão ser encaminhadas por meio eletrônico.
+7 DOS ESCLARECIMENTOS E DA IMPUGNAÇÃO AO EDITAL pública.
+8.1 A interposição de recurso referente à habilitação observará o art. 165.`,
+    ]);
+    expect(lost.map((item) => item.label)).toEqual(['6.1', '6.2']);
+  });
+
+  it('mantém a seção aberta em listas numeradas a partir de 1 e em remissões no início da linha', () => {
+    const list = extractRequirements([
+      `8. DOCUMENTOS DE HABILITAÇÃO
+8.1 QUALIFICAÇÃO TÉCNICA
+1. Atestado de capacidade técnica de sistema de gestão pública;
+2. É admitida a comprovação dos módulos elencados nos subitens
+13.1.1 a 13.1.10 por meio de atestados distintos.
+8.2 Prova de regularidade com o FGTS;
+9. DOS RECURSOS
+9.1 Caberá recurso no prazo de 3 (três) dias úteis.`,
+    ]);
+    expect(list.map((item) => item.label)).toEqual(['1', '2', '8.2']);
+    expect(list[1].text).toBe(
+      'É admitida a comprovação dos módulos elencados nos subitens 13.1.1 a 13.1.10 por meio de atestados distintos.',
+    );
+  });
+
+  it('reconhece os parágrafos de rito dos modelos de edital, mesmo citando documentos', () => {
+    const model = extractRequirements([
+      `9. DA HABILITAÇÃO
+9.1 Prova de regularidade fiscal perante a Fazenda Nacional, mediante certidão conjunta.
+9.2 A verificação pelo pregoeiro, em sítios eletrônicos oficiais de órgãos e entidades emissores de certidões constitui meio legal de prova, para fins de habilitação.
+9.3 É dever do licitante conferir a exatidão dos seus dados cadastrais no SICAF.
+9.4 Se não constar prazo de validade no próprio documento ou no SICAF, será considerada válida a Certidão expedida até 90 (noventa) dias antes da abertura.
+9.5 O fornecedor enquadrado como microempreendedor individual que pretenda auferir os benefícios do tratamento diferenciado estará dispensado da prova de inscrição estadual.
+9.6 As microempresas deverão apresentar toda a documentação de regularidade fiscal, mesmo que esta apresente alguma restrição.
+9.7 Atestado de capacidade técnica com, no mínimo, 30% do quantitativo.`,
+    ]);
+    expect(model.map((item) => [item.label, item.procedural])).toEqual([
+      ['9.1', false],
+      ['9.2', true],
+      ['9.3', true],
+      ['9.4', true],
+      ['9.5', true],
+      ['9.6', true],
+      ['9.7', false],
+    ]);
+  });
+
   it('devolve lista vazia quando o documento não tem seção de habilitação', () => {
     expect(
       extractRequirements(['1. DO OBJETO\n1.1. Aquisição de material de expediente.']),
