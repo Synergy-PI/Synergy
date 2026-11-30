@@ -51,6 +51,7 @@ export type StartupFormValues = {
   city: string | null;
   stage: StartupStage;
   nicheId: number | null;
+  fundingAsk: number | null;
 };
 
 export function StartupProfileForm({
@@ -114,6 +115,22 @@ export function StartupProfileForm({
             placeholder="Ex.: Curitiba/PR"
           />
         </Field>
+        <Field
+          label="Valor buscado em investimento (R$)"
+          htmlFor="fundingAsk"
+          error={e.fundingAsk}
+          hint="Usado no matchmaking para comparar com a faixa dos investidores."
+        >
+          <Input
+            data-testid="startup-funding-ask"
+            id="fundingAsk"
+            name="fundingAsk"
+            type="number"
+            min={0}
+            step={1000}
+            defaultValue={v.fundingAsk ?? profile.fundingAsk ?? ''}
+          />
+        </Field>
       </div>
       <Field label="Site" htmlFor="website" error={e.website}>
         <Input
@@ -161,9 +178,17 @@ export type InvestorFormValues = {
   ticketMin: number | null;
   ticketMax: number | null;
   linkedin: string | null;
+  nicheIds: number[];
+  stages: StartupStage[];
 };
 
-export function InvestorProfileForm({ profile }: { profile: InvestorFormValues }) {
+export function InvestorProfileForm({
+  profile,
+  niches,
+}: {
+  profile: InvestorFormValues;
+  niches: Array<{ id: number; name: string }>;
+}) {
   const [state, action] = useActionState(updateInvestorProfile, initialActionState);
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
@@ -212,6 +237,39 @@ export function InvestorProfileForm({ profile }: { profile: InvestorFormValues }
           defaultValue={v.linkedin ?? profile.linkedin ?? ''}
         />
       </Field>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-slate-700">Setores em que investe</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {niches.map((niche) => (
+            <label key={niche.id} className="flex items-center gap-2 text-sm text-slate-700">
+              <Checkbox
+                name="nicheIds"
+                value={niche.id}
+                defaultChecked={profile.nicheIds.includes(niche.id)}
+              />
+              {niche.name}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium text-slate-700">Estágios que aceita</legend>
+        <div className="flex flex-wrap gap-4">
+          {toOptions(startupStageLabels).map((option) => (
+            <label key={option.value} className="flex items-center gap-2 text-sm text-slate-700">
+              <Checkbox
+                name="stages"
+                value={option.value}
+                defaultChecked={profile.stages.includes(option.value)}
+              />
+              {option.label}
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-slate-500">
+          Setor e estágio definem o match com startups; a faixa de ticket entra na pontuação.
+        </p>
+      </fieldset>
       <Field
         label="Tese de investimento"
         htmlFor="thesis"

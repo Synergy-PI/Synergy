@@ -42,6 +42,8 @@ type Limiters = {
   tenderAnalysis: ReturnType<typeof createRateLimiter>;
   tenderAiShared: ReturnType<typeof createRateLimiter>;
   aiKey: ReturnType<typeof createRateLimiter>;
+  matchAnalysis: ReturnType<typeof createRateLimiter>;
+  matchThesis: ReturnType<typeof createRateLimiter>;
 };
 
 // Guardado em globalThis para sobreviver ao hot reload em desenvolvimento.
@@ -57,4 +59,9 @@ export const limiters: Limiters = (globalLimiters.__synergyLimiters ??= {
   // Uso da chave de IA compartilhada do servidor; quem usa a própria chave não passa por este limite.
   tenderAiShared: createRateLimiter({ limit: 15, windowMs: 60 * 60 * 1000 }),
   aiKey: createRateLimiter({ limit: 10, windowMs: 60 * 60 * 1000 }),
+  // Cada análise de conexão pode fazer uma chamada à IA.
+  // A análise detalhada reaproveita a comparação em cache; só chama a IA quando não há.
+  matchAnalysis: createRateLimiter({ limit: 60, windowMs: 60 * 60 * 1000 }),
+  // Pedidos de comparação de teses feitos pela lista (cada um põe até 5 pares na fila).
+  matchThesis: createRateLimiter({ limit: 30, windowMs: 60 * 60 * 1000 }),
 });

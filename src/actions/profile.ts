@@ -36,7 +36,16 @@ export async function updateAccount(_prev: ActionState, formData: FormData): Pro
   return successState('Dados da conta atualizados.');
 }
 
-const STARTUP_FIELDS = ['name', 'pitch', 'description', 'website', 'city', 'stage', 'nicheId'];
+const STARTUP_FIELDS = [
+  'name',
+  'pitch',
+  'description',
+  'website',
+  'city',
+  'stage',
+  'nicheId',
+  'fundingAsk',
+];
 
 export async function updateStartupProfile(
   _prev: ActionState,
@@ -64,6 +73,7 @@ export async function updateStartupProfile(
       website: rest.website ?? null,
       city: rest.city ?? null,
       nicheId: niche?.id ?? null,
+      fundingAsk: rest.fundingAsk ?? null,
     },
   });
 
@@ -82,8 +92,17 @@ export async function updateInvestorProfile(
   if (!user.investor) return errorState('Esta conta não possui perfil de investidor.');
 
   const values = formValues(formData, INVESTOR_FIELDS);
-  const parsed = investorProfileSchema.safeParse(pick(formData, INVESTOR_FIELDS));
+  const parsed = investorProfileSchema.safeParse({
+    ...pick(formData, INVESTOR_FIELDS),
+    nicheIds: formData.getAll('nicheIds'),
+    stages: formData.getAll('stages'),
+  });
   if (!parsed.success) return validationError(parsed.error, values);
+
+  const niches = await prisma.niche.findMany({
+    where: { id: { in: parsed.data.nicheIds } },
+    select: { id: true },
+  });
 
   await prisma.investorProfile.update({
     where: { id: user.investor.id },
@@ -93,6 +112,8 @@ export async function updateInvestorProfile(
       ticketMin: parsed.data.ticketMin ?? null,
       ticketMax: parsed.data.ticketMax ?? null,
       linkedin: parsed.data.linkedin ?? null,
+      niches: { set: niches },
+      stages: [...new Set(parsed.data.stages)],
     },
   });
 

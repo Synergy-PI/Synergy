@@ -3,6 +3,8 @@ import type {
   EventOrigin,
   EventType,
   JobType,
+  MatchDecision,
+  MatchOutcome,
   Plan,
   Role,
   StartupStage,
@@ -70,6 +72,18 @@ export const requirementCategoryLabels: Record<TenderRequirementCategory, string
   FISCAL: 'Regularidade fiscal, social e trabalhista',
   DECLARATION: 'Declarações',
   OTHER: 'Outras exigências de habilitação',
+};
+
+export const matchOutcomeLabels: Record<MatchOutcome, string> = {
+  RECOMMENDED: 'Sugerir conversa',
+  NOT_RECOMMENDED: 'Não recomendada',
+  NEEDS_REVIEW: 'Pendente de revisão',
+};
+
+export const matchDecisionLabels: Record<MatchDecision, string> = {
+  PENDING: 'Aguardando decisão',
+  CONTACT: 'Contato aprovado',
+  DECLINED: 'Contato descartado',
 };
 
 /** Transforma um mapa de rótulos em opções para <select>. */

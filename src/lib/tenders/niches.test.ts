@@ -7,6 +7,7 @@ const SEEDED_NICHES = [
   'agrotech',
   'climatech',
   'e-commerce-e-retailtech',
+  'economia-criativa',
   'edtech',
   'fintech',
   'foodtech',

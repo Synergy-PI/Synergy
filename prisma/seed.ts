@@ -36,6 +36,7 @@ async function seedNiches() {
     'Marketplace',
     'Foodtech',
     'HRtech',
+    'Economia criativa',
   ];
   for (const name of niches) {
     const slug = name
@@ -562,10 +563,177 @@ async function seedForum(users: Awaited<ReturnType<typeof seedUsers>>) {
   console.log(`✔ fórum: 2 publicações (ex.: ${post.title.slice(0, 30)}...)`);
 }
 
+/**
+ * Fichas fictícias da 2ª avaliação de IA (Lume Criativo × Investidor I02), uma conta por cenário de teste:
+ * compatível, incompatível (I02 só aceita empresas em expansão), contraditório (a ficha diz validação e a
+ * descrição diz ideação) e insuficiente (sem valor buscado). Ver src/lib/matching/fixtures.ts.
+ * Os perfis são sobrescritos a cada seed para que os testes partam sempre das mesmas fichas.
+ */
+async function seedMatching() {
+  const creative = await prisma.niche.findUniqueOrThrow({ where: { slug: 'economia-criativa' } });
+  const fintech = await prisma.niche.findUniqueOrThrow({ where: { slug: 'fintech' } });
+  const saas = await prisma.niche.findUniqueOrThrow({ where: { slug: 'saas-b2b' } });
+  const agro = await prisma.niche.findUniqueOrThrow({ where: { slug: 'agrotech' } });
+  const climate = await prisma.niche.findUniqueOrThrow({ where: { slug: 'climatech' } });
+
+  const pitch = 'Software de gestão de projetos e prestação de contas para produtoras culturais.';
+  const description =
+    'Criamos software para produtoras culturais organizarem projetos aprovados em leis de incentivo, cronogramas e prestação de contas. Estamos em validação comercial com 6 produtoras pagantes em Recife.';
+  const startups = [
+    {
+      email: 'lume@demo.local',
+      person: 'Lia Moura',
+      name: 'Lume Criativo',
+      fundingAsk: 120_000,
+      description,
+    },
+    {
+      email: 'lume-ideacao@demo.local',
+      person: 'Lia Moura (cenário contraditório)',
+      name: 'Lume Criativo (documento divergente)',
+      fundingAsk: 120_000,
+      description:
+        'Criamos software para produtoras culturais organizarem projetos aprovados em leis de incentivo, cronogramas e prestação de contas. A empresa ainda está na fase de ideação: o produto não foi testado com clientes.',
+    },
+    {
+      email: 'lume-sem-valor@demo.local',
+      person: 'Lia Moura (cenário insuficiente)',
+      name: 'Lume Criativo (sem valor)',
+      fundingAsk: null,
+      description,
+    },
+    // Outras startups do setor, para a lista de conexões ter variedade na pontuação.
+    {
+      email: 'trilha@demo.local',
+      person: 'Caio Santos',
+      name: 'Trilha Sonora Lab',
+      fundingAsk: 150_000,
+      pitchText: 'Licenciamento de trilhas sonoras de artistas independentes para filmes e séries.',
+      description:
+        'Marketplace que conecta músicos independentes a produtoras audiovisuais que precisam licenciar trilhas. Estamos validando com 3 produtoras de Recife que já licenciaram 40 faixas.',
+    },
+    {
+      email: 'palco@demo.local',
+      person: 'Bruna Alves',
+      name: 'Palco Aberto',
+      fundingAsk: 250_000,
+      pitchText:
+        'Venda de ingressos e gestão de bilheteria para teatros e espaços culturais pequenos.',
+      description:
+        'Sistema de bilheteria e gestão de público para teatros e espaços culturais independentes. Em validação com 4 espaços em Olinda e Recife.',
+    },
+    {
+      email: 'atelie@demo.local',
+      person: 'Davi Ramos',
+      name: 'Ateliê Digital',
+      fundingAsk: 100_000,
+      stage: 'MVP' as const,
+      pitchText: 'Loja virtual e gestão de encomendas para artesãos.',
+      description:
+        'Plataforma para artesãos venderem online e organizarem encomendas. O MVP está no ar com 30 artesãos cadastrados.',
+    },
+  ];
+  for (const startup of startups) {
+    const user = await upsertUser({
+      email: startup.email,
+      name: startup.person,
+      password: DEMO_PASSWORD,
+      role: 'STARTUP',
+    });
+    const data = {
+      name: startup.name,
+      pitch: 'pitchText' in startup && startup.pitchText ? startup.pitchText : pitch,
+      description: startup.description,
+      city: 'Recife/PE',
+      stage: 'stage' in startup && startup.stage ? startup.stage : ('VALIDATION' as const),
+      nicheId: creative.id,
+      fundingAsk: startup.fundingAsk,
+    };
+    await prisma.startupProfile.upsert({
+      where: { userId: user.id },
+      update: data,
+      create: { userId: user.id, ...data },
+    });
+  }
+
+  const investors = [
+    {
+      email: 'i02@demo.local',
+      name: 'Investidor I02',
+      stages: ['VALIDATION'],
+      thesis:
+        'Invisto de R$ 100 mil a R$ 200 mil em startups de economia criativa na fase de validação, com preferência por software que profissionalize a gestão de produtoras e espaços culturais.',
+    },
+    {
+      email: 'i02-expansao@demo.local',
+      name: 'Investidor I02 (expansão)',
+      stages: ['SCALE'],
+      thesis:
+        'Invisto de R$ 100 mil a R$ 200 mil em startups de economia criativa em expansão, que já tenham receita recorrente.',
+    },
+  ];
+  for (const investor of investors) {
+    const user = await upsertUser({
+      email: investor.email,
+      name: investor.name,
+      password: DEMO_PASSWORD,
+      role: 'INVESTOR',
+    });
+    const data = {
+      thesis: investor.thesis,
+      ticketMin: 100_000,
+      ticketMax: 200_000,
+      stages: investor.stages,
+    };
+    await prisma.investorProfile.upsert({
+      where: { userId: user.id },
+      update: { ...data, niches: { set: [{ id: creative.id }] } },
+      create: { userId: user.id, ...data, niches: { connect: [{ id: creative.id }] } },
+    });
+  }
+
+  // Critérios estruturados para os perfis de demonstração que já existiam.
+  const updates = [
+    { email: 'investidor@demo.local', niches: [fintech.id, saas.id], stages: ['MVP', 'TRACTION'] },
+    {
+      email: 'investidor2@demo.local',
+      niches: [agro.id, climate.id],
+      stages: ['VALIDATION', 'MVP', 'TRACTION'],
+    },
+  ];
+  for (const update of updates) {
+    await prisma.investorProfile.updateMany({
+      where: { user: { email: update.email } },
+      data: { stages: update.stages },
+    });
+    const profile = await prisma.investorProfile.findFirst({
+      where: { user: { email: update.email } },
+      select: { id: true },
+    });
+    if (profile) {
+      await prisma.investorProfile.update({
+        where: { id: profile.id },
+        data: { niches: { set: update.niches.map((id) => ({ id })) } },
+      });
+    }
+  }
+  await prisma.startupProfile.updateMany({
+    where: { user: { email: 'startup@demo.local' } },
+    data: { fundingAsk: 300_000 },
+  });
+  await prisma.startupProfile.updateMany({
+    where: { user: { email: 'startup-free@demo.local' } },
+    data: { fundingAsk: 150_000 },
+  });
+
+  console.log('✔ conexões: 6 startups de economia criativa e 2 fichas do Investidor I02');
+}
+
 async function main() {
   console.log('Iniciando seed...');
   await seedNiches();
   const users = await seedUsers();
+  await seedMatching();
   await seedEvents(users);
   await seedJobs(users);
   await seedRoadmap(users);

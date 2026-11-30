@@ -125,6 +125,8 @@ model User {
   forumReplies    ForumReply[]
   aiKey           UserAiKey?
   aiReviews       TenderAnalysis[]
+  matchAnalyses   MatchAnalysis[]      @relation("MatchRequester")
+  matchDecisions  MatchAnalysis[]      @relation("MatchDecider")
 }
 
 /// Chave de API do OpenRouter do próprio usuário, usada para organizar requisitos de editais com IA.
@@ -142,10 +144,11 @@ model UserAiKey {
 
 /// Nicho de mercado usado para segmentar startups (fintech, healthtech, ...).
 model Niche {
-  id       Int              @id @default(autoincrement())
-  name     String           @unique
-  slug     String           @unique
-  startups StartupProfile[]
+  id        Int               @id @default(autoincrement())
+  name      String            @unique
+  slug      String            @unique
+  startups  StartupProfile[]
+  investors InvestorProfile[]
 }
 
 model StartupProfile {
@@ -161,11 +164,15 @@ model StartupProfile {
   stage       StartupStage @default(IDEA)
   nicheId     Int?
   niche       Niche?       @relation(fields: [nicheId], references: [id], onDelete: SetNull)
+  /// Valor que a startup busca em investimento, em reais. Usado na conexão com investidores.
+  fundingAsk  Int?
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 
   jobs            JobPosting[]
   roadmapProgress RoadmapProgress[]
+  matchAnalyses   MatchAnalysis[]
+  thesisReviews   MatchThesisReview[]
 
   @@index([nicheId])
 }
@@ -180,8 +187,15 @@ model InvestorProfile {
   ticketMin Int?
   ticketMax Int?
   linkedin  String?
+  /// Setores em que investe (critério eliminatório da conexão com startups).
+  niches    Niche[]
+  /// Estágios aceitos: lista JSON de `StartupStage` (ex.: ["VALIDATION","MVP"]).
+  stages    Json?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  matchAnalyses MatchAnalysis[]
+  thesisReviews MatchThesisReview[]
 }
 
 model ProfessionalProfile {
@@ -463,4 +477,88 @@ model TenderSync {
   tenderCount Int              @default(0)
   error       String?          @db.VarChar(300)
   updatedAt   DateTime         @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Conexões com IA (startup × investidor)
+// ---------------------------------------------------------------------------
+
+/// Resultado do módulo de conexão: sugerir conversa, não recomendar ou deixar pendente para revisão.
+enum MatchOutcome {
+  RECOMMENDED
+  NOT_RECOMMENDED
+  NEEDS_REVIEW
+}
+
+/// Decisão da pessoa que revisou a análise.
+enum MatchDecision {
+  PENDING
+  CONTACT
+  DECLINED
+}
+
+/// Uma execução do módulo de conexão. Guarda uma cópia das fichas usadas, as regras aplicadas, a
+/// resposta conferida da IA e as pendências (`result`), para que a decisão possa ser revisada depois.
+model MatchAnalysis {
+  id            String          @id @default(cuid())
+  startupId     String
+  startup       StartupProfile  @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  investorId    String
+  investor      InvestorProfile @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  requestedById String
+  requestedBy   User            @relation("MatchRequester", fields: [requestedById], references: [id], onDelete: Cascade)
+  outcome       MatchOutcome
+  /// Fichas, critérios, resposta da IA, pendências e consultas externas (ver src/lib/matching).
+  result        Json
+  /// Modelo de IA que respondeu; `null` quando a IA não foi chamada.
+  aiModel       String?         @db.VarChar(120)
+  /// Versão do módulo que gerou a análise (MATCHING_VERSION).
+  version       String          @db.VarChar(20)
+  decision      MatchDecision   @default(PENDING)
+  decisionNote  String?         @db.VarChar(500)
+  decidedById   String?
+  decidedBy     User?           @relation("MatchDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  decidedAt     DateTime?
+  createdAt     DateTime        @default(now())
+
+  @@index([startupId])
+  @@index([investorId])
+  @@index([requestedById, createdAt])
+  @@index([decidedById])
+}
+
+/// Situação da comparação de teses por IA de um par startup × investidor.
+enum MatchReviewStatus {
+  PENDING
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+/// Cache e fila da comparação tese × descrição feita pela IA para um par. A lista de conexões pede a
+/// comparação dos melhores candidatos; o resultado vale enquanto `inputHash` (fichas + versão + modelo)
+/// não muda, então abrir a tela de novo não gasta chamadas.
+model MatchThesisReview {
+  startupId     String
+  startup       StartupProfile    @relation(fields: [startupId], references: [id], onDelete: Cascade)
+  investorId    String
+  investor      InvestorProfile   @relation(fields: [investorId], references: [id], onDelete: Cascade)
+  status        MatchReviewStatus @default(PENDING)
+  /// SHA-256 do que é enviado à IA, da versão do módulo e do modelo.
+  inputHash     String            @db.Char(64)
+  /// Resposta conferida (AiAssessment, ver src/lib/matching/ai.ts) e o que foi enviado.
+  assessment    Json?
+  input         String?           @db.Text
+  aiModel       String?           @db.VarChar(120)
+  durationMs    Int?
+  error         String?           @db.VarChar(300)
+  /// Usuário cuja chave de IA é usada (sem chave própria: a do servidor). Sem chave estrangeira.
+  requestedById String?
+  heartbeatAt   DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@id([startupId, investorId])
+  @@index([investorId])
+  @@index([status, updatedAt])
 }
