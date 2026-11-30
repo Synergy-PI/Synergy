@@ -25,6 +25,12 @@ erDiagram
   Tender ||--o| TenderAnalysis : "análise"
   TenderAnalysis ||--o{ TenderRequirement : "requisitos"
   User ||--o{ TenderAnalysis : "pediu a IA"
+  Niche }o--o{ InvestorProfile : "setores do investidor"
+  StartupProfile ||--o{ MatchAnalysis : "ficha A"
+  InvestorProfile ||--o{ MatchAnalysis : "ficha B"
+  User ||--o{ MatchAnalysis : "pediu / decidiu"
+  StartupProfile ||--o{ MatchThesisReview : "par"
+  InvestorProfile ||--o{ MatchThesisReview : "par"
 
   User {
     string id PK
@@ -100,6 +106,18 @@ erDiagram
     string aiTitle
     boolean aiHighlight
   }
+  MatchAnalysis {
+    string id PK
+    string startupId FK
+    string investorId FK
+    string requestedById FK
+    enum outcome "RECOMMENDED | NOT_RECOMMENDED | NEEDS_REVIEW"
+    json result "fichas, critérios, IA, pendências"
+    string aiModel
+    string version
+    enum decision "PENDING | CONTACT | DECLINED"
+    string decidedById FK
+  }
   UserAiKey {
     string userId PK
     string ciphertext "AES-256-GCM"
@@ -128,8 +146,8 @@ a licitação sai do banco.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `User`                     | Conta de acesso: e-mail único, hash da senha, perfil (`role`) e plano (`plan`). Nunca exponha `passwordHash`                                                        |
 | `Niche`                    | Nichos de mercado (fintech, healthtech...). Carregados pelo seed; usados para segmentar startups                                                                    |
-| `StartupProfile`           | Dados da startup (1:1 com `User` de perfil STARTUP): nome, pitch, estágio, nicho, cidade, site                                                                      |
-| `InvestorProfile`          | Dados do investidor anjo: empresa/fundo, tese, faixa de ticket, LinkedIn                                                                                            |
+| `StartupProfile`           | Dados da startup (1:1 com `User` de perfil STARTUP): nome, pitch, estágio, nicho, cidade, site e valor buscado (`fundingAsk`, usado nas Conexões com IA)            |
+| `InvestorProfile`          | Dados do investidor anjo: empresa/fundo, tese, faixa de ticket, LinkedIn, setores (`niches`, N:N com `Niche`) e estágios aceitos (`stages`, JSON de `StartupStage`) |
 | `ProfessionalProfile`      | Dados do profissional: título, bio, habilidades, links, disponibilidade para freelance                                                                              |
 | `Event`                    | Eventos internos ou externos: datas, local/online, capacidade, `priorityUntil` (janela Premium)                                                                     |
 | `EventAttendance`          | Inscrição/presença (única por evento + usuário). Para investidores, é a presença pública                                                                            |
@@ -142,6 +160,8 @@ a licitação sai do banco.
 | `TenderSync`               | Controle da sincronização de licitações por estado (uma linha por UF): situação, progresso e data da última atualização completa                                    |
 | `TenderAnalysis`           | Fila e resultado da leitura dos documentos de uma licitação (1:1 com `Tender`): situação, tentativas, documentos lidos e a organização opcional por IA              |
 | `TenderRequirement`        | Cláusulas da seção de habilitação do edital: texto literal, documento, página, categoria e, quando houver, a classificação da IA (título, destaque)                 |
+| `MatchAnalysis`            | Cada execução das Conexões com IA (startup × investidor): cópia das fichas, critérios, resposta conferida da IA, pendências, versão do módulo e a decisão humana    |
+| `MatchThesisReview`        | Cache e fila da comparação de teses pela IA, um por par startup × investidor; vale enquanto `inputHash` (fichas + versão + modelo) não muda                         |
 | `UserAiKey`                | Chave do OpenRouter do usuário (1:1 com `User`), cifrada com AES-256-GCM; só os últimos 4 caracteres são exibidos                                                   |
 
 ### Enums
@@ -159,6 +179,9 @@ a licitação sai do banco.
 | `TenderAnalysisStatus`      | `PENDING`, `RUNNING`, `SUCCEEDED`, `UNAVAILABLE`                    |
 | `TenderAiStatus`            | `NONE`, `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`                 |
 | `TenderRequirementCategory` | `TECHNICAL`, `FINANCIAL`, `LEGAL`, `FISCAL`, `DECLARATION`, `OTHER` |
+| `MatchOutcome`              | `RECOMMENDED`, `NOT_RECOMMENDED`, `NEEDS_REVIEW`                    |
+| `MatchDecision`             | `PENDING`, `CONTACT`, `DECLINED`                                    |
+| `MatchReviewStatus`         | `PENDING`, `RUNNING`, `SUCCEEDED`, `FAILED`                         |
 
 Os rótulos em português de cada valor ficam em `src/lib/labels.ts`.
 

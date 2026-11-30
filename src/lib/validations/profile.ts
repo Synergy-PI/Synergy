@@ -22,6 +22,7 @@ export const startupProfileSchema = z.object({
   city: optionalText(80),
   stage: z.enum(StartupStage, { error: 'Escolha o estágio' }),
   nicheId: optionalInt,
+  fundingAsk: optionalInt,
 });
 
 export const investorProfileSchema = z
@@ -31,6 +32,8 @@ export const investorProfileSchema = z
     ticketMin: optionalInt,
     ticketMax: optionalInt,
     linkedin: optionalUrl,
+    nicheIds: z.array(z.coerce.number().int().positive()).max(20).default([]),
+    stages: z.array(z.enum(StartupStage, { error: 'Estágio inválido' })).default([]),
   })
   .superRefine((data, ctx) => {
     if (

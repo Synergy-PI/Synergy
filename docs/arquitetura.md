@@ -20,18 +20,19 @@ flowchart LR
 
 ## Camadas do código
 
-| Camada            | Pasta                 | Responsabilidade                                                                                                 |
-| ----------------- | --------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| Rotas e páginas   | `src/app`             | Server Components que buscam dados e renderizam a UI. Formulários são Client Components pequenos                 |
-| Mutações          | `src/actions`         | Server Actions (`'use server'`). Toda escrita no banco passa por aqui, com autenticação, autorização e validação |
-| Consultas         | `src/lib/data`        | Funções de leitura reutilizadas pelas páginas (selects explícitos, nunca `passwordHash`)                         |
-| Validação         | `src/lib/validations` | Schemas Zod compartilhados por formulários e actions                                                             |
-| Autenticação      | `src/lib/auth`        | Token JWT (`token.ts`), cookie (`session.ts`), senha (`password.ts`) e DAL (`dal.ts`)                            |
-| Regras de negócio | `src/lib/plan.ts`     | Premium e prioridade de inscrição — funções puras com testes unitários                                           |
-| Licitações        | `src/lib/tenders`     | Termos por nicho, pontuação de aderência, filtros e sincronização com o PNCP (regras puras com testes)           |
-| Integrações       | `src/lib/pncp`        | Cliente e validação da API oficial de consultas do PNCP                                                          |
-| UI                | `src/components`      | `ui/` (primitivos), `layout/`, e componentes por domínio (`events/`, `jobs/`, ...)                               |
-| Banco             | `prisma/`             | `schema.prisma` (fonte da verdade), migrações SQL versionadas e `seed.ts`                                        |
+| Camada            | Pasta                 | Responsabilidade                                                                                                   |
+| ----------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Rotas e páginas   | `src/app`             | Server Components que buscam dados e renderizam a UI. Formulários são Client Components pequenos                   |
+| Mutações          | `src/actions`         | Server Actions (`'use server'`). Toda escrita no banco passa por aqui, com autenticação, autorização e validação   |
+| Consultas         | `src/lib/data`        | Funções de leitura reutilizadas pelas páginas (selects explícitos, nunca `passwordHash`)                           |
+| Validação         | `src/lib/validations` | Schemas Zod compartilhados por formulários e actions                                                               |
+| Autenticação      | `src/lib/auth`        | Token JWT (`token.ts`), cookie (`session.ts`), senha (`password.ts`) e DAL (`dal.ts`)                              |
+| Regras de negócio | `src/lib/plan.ts`     | Premium e prioridade de inscrição — funções puras com testes unitários                                             |
+| Licitações        | `src/lib/tenders`     | Termos por nicho, pontuação de aderência, filtros e sincronização com o PNCP (regras puras com testes)             |
+| Conexões com IA   | `src/lib/matching`    | Critérios de setor/estágio/faixa, prompt e conferência da resposta da IA, decisão e pendências (puros, com testes) |
+| Integrações       | `src/lib/pncp`        | Cliente e validação da API oficial de consultas do PNCP                                                            |
+| UI                | `src/components`      | `ui/` (primitivos), `layout/`, e componentes por domínio (`events/`, `jobs/`, ...)                                 |
+| Banco             | `prisma/`             | `schema.prisma` (fonte da verdade), migrações SQL versionadas e `seed.ts`                                          |
 
 Convenção de nomes: **código em inglês** (tabelas, variáveis, funções) e **textos da interface em português**
 (`src/lib/labels.ts` traduz os enums do banco).
@@ -148,6 +149,40 @@ flowchart LR
   resposta é conferida antes de gravar (todas as cláusulas, valores conhecidos, todo número do título
   presente no texto). Usa a chave do OpenRouter do próprio usuário (perfil, cifrada) ou a do servidor
   (`OPENROUTER_API_KEY`); sem chave, a tabela por regras continua disponível.
+
+## Conexões com IA (startup × investidor)
+
+Tela `/app/conexoes`. O investidor vê as startups que combinam com a sua tese, e a startup vê os investidores
+que combinam com ela, já ordenados; ninguém escolhe o par. O match principal é por regras, e a IA só compara a
+tese com a descrição dos melhores candidatos. A decisão sobre o contato é sempre de uma pessoa.
+
+```mermaid
+flowchart LR
+  A[Perfis do banco] --> R{Regras: setor\ne estágio}
+  R -- falhou --> X[Fora da tese\ncom o motivo]
+  R -- falta dado --> P[Precisam de\ninformação]
+  R -- atendidos --> S[Pontuação: setor 35\n+ estágio 25 + faixa 20]
+  S --> T[5 melhores: IA compara\nas teses, em segundo plano]
+  T --> C[Conferência dos trechos\n+ até 20 pontos]
+  C --> L[Lista ordenada]
+  L --> D[Análise detalhada\ne decisão humana]
+```
+
+- `rules.ts`: critérios. Setor e estágio eliminam; valor fora da faixa vale 0 ponto e gera pendência.
+- `score.ts`: pontuação (setor 35, estágio 25, faixa 20 ou 10 sem valor, tese 20/10/0; divergência zera a
+  tese), ordenação e escolha dos 5 melhores para a IA.
+- `ai.ts`: instrução (`MATCH_SYSTEM_PROMPT`), dados enviados e conferência da resposta (trecho literal e curto,
+  explicação própria, nenhum número ausente das fichas).
+- `reviews.ts`: chamada à IA, cache por par em `MatchThesisReview` (vale enquanto o hash das fichas, da versão
+  e do modelo não muda) e fila em segundo plano, uma chamada a cada 3,5 s. A tela pede a fila pela action
+  `requestThesisReviews` e se atualiza sozinha até terminar.
+- `board.ts`: monta a lista de quem abriu a tela; `run.ts`: a análise detalhada de um par (usa o cache),
+  gravada em `MatchAnalysis` com a versão (`MATCHING_VERSION`).
+- `decide.ts`: decisão sugerida, motivos, pendências e consultas externas **previstas** (CNPJ na Receita
+  Federal, CVM), não executadas nesta versão.
+- Testes: `matching.test.ts` (os quatro cenários do enunciado, `fixtures.ts`) e `score.test.ts`. O seed cria
+  as fichas (`lume@`, `lume-ideacao@`, `lume-sem-valor@`, `trilha@`, `palco@`, `atelie@`, `i02@` e
+  `i02-expansao@demo.local`).
 
 ## Autenticação e autorização
 

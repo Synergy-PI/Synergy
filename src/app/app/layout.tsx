@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...(user.role === 'STARTUP' || user.role === 'ADMIN'
       ? [{ href: '/app/licitacoes', label: 'Licitações' }]
       : []),
+    ...(user.role !== 'PROFESSIONAL' ? [{ href: '/app/conexoes', label: 'Matchmaking' }] : []),
     { href: '/app/premium', label: 'Premium' },
     { href: '/app/perfil', label: 'Perfil' },
   ];

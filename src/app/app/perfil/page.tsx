@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { aiKeySource, getUserAiKeyInfo } from '@/lib/ai/keys';
 import { requireUser } from '@/lib/auth/dal';
 import { listNiches } from '@/lib/data/niches';
+import { parseInvestorStages } from '@/lib/validations/matching';
 import { prisma } from '@/lib/prisma';
 import { formatDate } from '@/lib/format';
 import { roleLabels } from '@/lib/labels';
@@ -34,13 +35,22 @@ export default async function ProfilePage() {
             city: true,
             stage: true,
             nicheId: true,
+            fundingAsk: true,
           },
         })
       : null,
     user.investor
       ? prisma.investorProfile.findUnique({
           where: { id: user.investor.id },
-          select: { company: true, thesis: true, ticketMin: true, ticketMax: true, linkedin: true },
+          select: {
+            company: true,
+            thesis: true,
+            ticketMin: true,
+            ticketMax: true,
+            linkedin: true,
+            stages: true,
+            niches: { select: { id: true } },
+          },
         })
       : null,
     user.professional
@@ -56,7 +66,7 @@ export default async function ProfilePage() {
           },
         })
       : null,
-    user.startup ? listNiches() : Promise.resolve([]),
+    user.startup || user.investor ? listNiches() : Promise.resolve([]),
   ]);
 
   // A IA organiza os requisitos das licitações, que são vistas por startups (e administradores).
@@ -113,7 +123,14 @@ export default async function ProfilePage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <InvestorProfileForm profile={investor} />
+              <InvestorProfileForm
+                profile={{
+                  ...investor,
+                  nicheIds: investor.niches.map((niche) => niche.id),
+                  stages: parseInvestorStages(investor.stages),
+                }}
+                niches={niches}
+              />
             </CardContent>
           </Card>
         ) : null}

@@ -6,6 +6,8 @@ export async function register() {
   try {
     const { resumeTenderAnalysisWorkers } = await import('@/lib/tenders/analysis');
     resumeTenderAnalysisWorkers();
+    const { resumeMatchReviewWorker } = await import('@/lib/matching/reviews');
+    resumeMatchReviewWorker();
   } catch (error) {
     // O servidor deve subir mesmo que a fila não possa ser retomada (ex.: banco ainda indisponível).
     console.error('[requisitos] não foi possível retomar a fila de análise', error);

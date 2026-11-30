@@ -17,6 +17,9 @@ Enum TenderSyncStatus { RUNNING SUCCEEDED FAILED }
 Enum TenderAnalysisStatus { PENDING RUNNING SUCCEEDED UNAVAILABLE }
 Enum TenderAiStatus { NONE PENDING RUNNING SUCCEEDED FAILED }
 Enum TenderRequirementCategory { TECHNICAL FINANCIAL LEGAL FISCAL DECLARATION OTHER }
+Enum MatchOutcome { RECOMMENDED NOT_RECOMMENDED NEEDS_REVIEW }
+Enum MatchDecision { PENDING CONTACT DECLINED }
+Enum MatchReviewStatus { PENDING RUNNING SUCCEEDED FAILED }
 
 Table User {
   id varchar(191) [pk]
@@ -46,6 +49,7 @@ Table StartupProfile {
   city varchar(191)
   stage StartupStage [not null, default: 'IDEA']
   nicheId int [ref: > Niche.id]
+  fundingAsk int [note: 'valor buscado em investimento (R$)']
   createdAt datetime [not null, default: `now()`]
   updatedAt datetime [not null]
 }
@@ -58,6 +62,7 @@ Table InvestorProfile {
   ticketMin int
   ticketMax int
   linkedin varchar(191)
+  stages json [note: 'lista de StartupStage aceitos']
   createdAt datetime [not null, default: `now()`]
   updatedAt datetime [not null]
 }
@@ -272,5 +277,62 @@ Table TenderRequirement {
 
   indexes {
     (tenderId, position) [unique]
+  }
+}
+
+// Setores em que o investidor investe (N:N implícita do Prisma).
+Table _InvestorProfileToNiche {
+  A varchar(191) [not null, ref: > InvestorProfile.id]
+  B int [not null, ref: > Niche.id]
+
+  indexes {
+    (A, B) [unique]
+  }
+}
+
+// Execuções das Conexões com IA (startup × investidor) e a decisão humana.
+Table MatchAnalysis {
+  id varchar(191) [pk]
+  startupId varchar(191) [not null, ref: > StartupProfile.id]
+  investorId varchar(191) [not null, ref: > InvestorProfile.id]
+  requestedById varchar(191) [not null, ref: > User.id]
+  outcome MatchOutcome [not null]
+  result json [not null, note: 'fichas, critérios, IA, pendências e consultas externas']
+  aiModel varchar(120)
+  version varchar(20) [not null]
+  decision MatchDecision [not null, default: 'PENDING']
+  decisionNote varchar(500)
+  decidedById varchar(191) [ref: > User.id]
+  decidedAt datetime
+  createdAt datetime [not null, default: `now()`]
+
+  indexes {
+    startupId
+    investorId
+    (requestedById, createdAt)
+    decidedById
+  }
+}
+
+// Cache e fila da comparação de teses pela IA, por par startup × investidor.
+Table MatchThesisReview {
+  startupId varchar(191) [not null, ref: > StartupProfile.id]
+  investorId varchar(191) [not null, ref: > InvestorProfile.id]
+  status MatchReviewStatus [not null, default: 'PENDING']
+  inputHash char(64) [not null, note: 'SHA-256 das fichas enviadas + versão + modelo']
+  assessment json
+  input text
+  aiModel varchar(120)
+  durationMs int
+  error varchar(300)
+  requestedById varchar(191) [note: 'usuário cuja chave de IA é usada; sem chave estrangeira']
+  heartbeatAt datetime
+  createdAt datetime [not null, default: `now()`]
+  updatedAt datetime [not null]
+
+  indexes {
+    (startupId, investorId) [pk]
+    investorId
+    (status, updatedAt)
   }
 }

@@ -370,6 +370,28 @@ export const NICHE_TENDER_TERMS: Record<string, NicheTenderTerms> = {
       'cantina',
     ],
   },
+  'economia-criativa': {
+    specific: [
+      'gestão cultural',
+      'projetos culturais',
+      'produção cultural',
+      'lei de incentivo à cultura',
+      'agenda cultural',
+      'acervo digital',
+      'museu virtual',
+    ],
+    domain: [
+      'cultura',
+      'cultural',
+      'audiovisual',
+      'artístico',
+      'artesanato',
+      'patrimônio histórico',
+      'museu',
+      'biblioteca',
+      'teatro',
+    ],
+  },
   hrtech: {
     specific: [
       'recrutamento e seleção',
