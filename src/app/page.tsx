@@ -8,6 +8,7 @@ import {
   MessageSquare,
   Rocket,
 } from 'lucide-react';
+import { getCurrentUser } from '@/lib/auth/dal';
 import { getDashboardStats } from '@/lib/data/dashboard';
 import { listEvents } from '@/lib/data/events';
 import { listActiveJobs } from '@/lib/data/jobs';
@@ -52,7 +53,8 @@ const features = [
 const roleIcons = { STARTUP: Rocket, INVESTOR: HandCoins, PROFESSIONAL: Briefcase } as const;
 
 export default async function HomePage() {
-  const [stats, events, jobs] = await Promise.all([
+  const [user, stats, events, jobs] = await Promise.all([
+    getCurrentUser(),
     getDashboardStats(),
     listEvents('upcoming', 3),
     listActiveJobs({ limit: 3 }),
@@ -82,11 +84,11 @@ export default async function HomePage() {
             </p>
             <div className="flex flex-wrap gap-3">
               <Link
-                data-testid="home-register-cta"
-                href="/cadastro"
+                data-testid={user ? 'home-dashboard-cta' : 'home-register-cta'}
+                href={user ? '/app' : '/cadastro'}
                 className={buttonVariants({ size: 'lg' })}
               >
-                Criar conta gratuita
+                {user ? 'Acessar painel' : 'Criar conta gratuita'}
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
