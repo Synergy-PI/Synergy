@@ -16,9 +16,8 @@ const comparison = [
   { feature: 'Cadastro e perfil por nicho', free: true, premium: true },
   { feature: 'Eventos com investidores confirmados', free: true, premium: true },
   { feature: 'Mural de vagas (publicar e candidatar-se)', free: true, premium: true },
-  { feature: 'Comunidade de suporte entre startups', free: false, premium: true },
+  { feature: 'Comunidade de suporte entre startups', free: true, premium: true },
   { feature: 'Roadmap burocrático com progresso', free: false, premium: true },
-  { feature: 'Templates de landing page para captação', free: false, premium: true },
   { feature: 'Prioridade de inscrição em eventos', free: false, premium: true },
 ];
 
@@ -40,8 +39,7 @@ export default async function PremiumPage({
 
       {params.bloqueado ? (
         <Alert variant="warning" title="Recurso exclusivo do Premium">
-          A comunidade de suporte, o roadmap burocrático e os templates são liberados apenas para
-          contas Premium.
+          O roadmap burocrático é liberado apenas para contas Premium.
         </Alert>
       ) : null}
       {params.ativado ? (

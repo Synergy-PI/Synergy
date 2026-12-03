@@ -4,7 +4,6 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser } from '@/lib/auth/dal';
-import { hasPremium } from '@/lib/plan';
 import { forumPostSchema, forumReplySchema } from '@/lib/validations/forum';
 import {
   errorState,
@@ -14,15 +13,12 @@ import {
   type ActionState,
 } from '@/lib/action-state';
 
-const PREMIUM_ONLY = 'A comunidade é exclusiva do plano Premium.';
-
 export async function createForumPost(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return errorState('Faça login para publicar.');
-  if (!hasPremium(user)) return errorState(PREMIUM_ONLY);
 
   const values = formValues(formData, ['title', 'content']);
   const parsed = forumPostSchema.safeParse({
@@ -46,7 +42,6 @@ export async function createForumReply(
 ): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return errorState('Faça login para responder.');
-  if (!hasPremium(user)) return errorState(PREMIUM_ONLY);
 
   const postId = String(formData.get('postId') ?? '');
   const parsed = forumReplySchema.safeParse({ content: formData.get('content') });

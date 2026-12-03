@@ -25,7 +25,8 @@ burocrático guiado (recursos Premium).
 | Eventos          | Listagem pública (próximos/passados), detalhe, investidores anjo **confirmam presença publicamente**, inscrição com **janela de prioridade Premium** e capacidade; criação por administradores                 |
 | Vagas            | Mural público com filtros (busca, tipo, modelo); startups **publicam, editam, ativam/desativam e excluem** suas vagas                                                                                          |
 | Licitações       | Startups veem os **editais com propostas abertas no PNCP que combinam com o seu nicho**, em tabela paginada, com filtros (palavra-chave, estado, modalidade), motivo da aderência e link para o edital oficial |
-| Premium          | Bloqueio de recursos para o plano gratuito; ativação simulada (sem pagamento); comunidade (fórum com respostas); roadmap burocrático com progresso por startup; templates de landing page para captação        |
+| Comunidade       | Fórum de suporte com publicações e respostas disponível nos dois planos                                                                                                                                        |
+| Premium          | Ativação simulada (sem pagamento), roadmap burocrático com progresso por startup e prioridade de inscrição em eventos                                                                                          |
 | Infra            | Docker (dev e produção), CI/CD no GitHub Actions, deploy com Cloudflare Tunnel + WAF + Bot Fight Mode + Turnstile                                                                                              |
 
 ## Stack
@@ -88,7 +89,6 @@ Para ver as contas de demonstração na tela de login, adicione `SHOW_DEMO_ACCOU
 
 ```
 ├── prisma/                 # schema.prisma, migrações e seed
-├── public/templates/       # templates de landing page (recurso Premium)
 ├── src/
 │   ├── app/                # rotas (App Router): páginas públicas, (auth), app/ (área logada), api/
 │   ├── actions/            # Server Actions: todas as mutações (auth, vagas, eventos, fórum, perfil, plano, licitações)

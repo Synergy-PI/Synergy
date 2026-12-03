@@ -91,7 +91,7 @@ Packages → _Package creation_.
 
 ### Carregar dados de demonstração (opcional)
 
-A imagem de produção não inclui o seed. Para carregar nichos, roadmap, templates e contas de demo, rode o
+A imagem de produção não inclui o seed. Para carregar nichos, roadmap e contas de demo, rode o
 seed a partir do código-fonte usando a rede interna do Compose:
 
 ```bash
@@ -101,7 +101,7 @@ docker run --rm -it --network synergy_internal -v "$PWD":/app -w /app \
   node:22-alpine sh -c "npm ci && npm run db:seed"
 ```
 
-Os nichos, o roadmap e os templates fazem parte do produto; as contas `*@demo.local` podem ser apagadas
+Os nichos e o roadmap fazem parte do produto; as contas `*@demo.local` podem ser apagadas
 depois pelo Prisma Studio ou SQL se não quiser dados de exemplo em produção.
 
 ## 4. Configurar segurança na Cloudflare
@@ -171,7 +171,7 @@ regra responsável (procure pelo _Ray ID_ do rodapé da página de bloqueio).
 ### Cache
 
 A aplicação envia `Cache-Control: private, no-store` nas páginas dinâmicas; a Cloudflare armazena em cache
-apenas os assets estáticos (`/_next/static`, imagens, templates). Não é necessário criar _Cache Rules_.
+apenas os assets estáticos (`/_next/static` e imagens). Não é necessário criar _Cache Rules_.
 
 ## 5. Configurar o CI/CD no GitHub
 

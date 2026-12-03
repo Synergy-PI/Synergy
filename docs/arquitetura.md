@@ -216,16 +216,16 @@ flowchart LR
 
 ## Regras de negócio centrais
 
-| Regra                                                            | Onde                                          | Teste                                 |
-| ---------------------------------------------------------------- | --------------------------------------------- | ------------------------------------- |
-| Comunidade, roadmap e templates só para Premium                  | `hasPremium`, `requirePremium`, `PremiumGate` | `src/lib/plan.test.ts`                |
-| Investidores confirmam presença publicamente, sem limite         | `canRegisterForEvent`                         | `src/lib/plan.test.ts`                |
-| Janela de prioridade: só Premium se inscreve até `priorityUntil` | `canRegisterForEvent`                         | `src/lib/plan.test.ts`                |
-| Capacidade do evento                                             | `canRegisterForEvent`                         | `src/lib/plan.test.ts`                |
-| Datas digitadas são horário de Brasília                          | `parseDateTimeLocal`                          | `src/lib/validations/events.test.ts`  |
-| Licitação só aparece para o nicho se casar com os termos dele    | `matchTender`                                 | `src/lib/tenders/niches.test.ts`      |
-| Só licitações que aceitam propostas entram no banco              | `parseTender`                                 | `src/lib/pncp/normalize.test.ts`      |
-| Um estado não é sincronizado de novo em menos de 3 horas         | `syncAvailability`                            | `src/lib/tenders/sync-policy.test.ts` |
+| Regra                                                            | Onde                        | Teste                                 |
+| ---------------------------------------------------------------- | --------------------------- | ------------------------------------- |
+| Roadmap disponível apenas para Premium                           | `hasPremium`, `PremiumGate` | `src/lib/plan.test.ts`                |
+| Investidores confirmam presença publicamente, sem limite         | `canRegisterForEvent`       | `src/lib/plan.test.ts`                |
+| Janela de prioridade: só Premium se inscreve até `priorityUntil` | `canRegisterForEvent`       | `src/lib/plan.test.ts`                |
+| Capacidade do evento                                             | `canRegisterForEvent`       | `src/lib/plan.test.ts`                |
+| Datas digitadas são horário de Brasília                          | `parseDateTimeLocal`        | `src/lib/validations/events.test.ts`  |
+| Licitação só aparece para o nicho se casar com os termos dele    | `matchTender`               | `src/lib/tenders/niches.test.ts`      |
+| Só licitações que aceitam propostas entram no banco              | `parseTender`               | `src/lib/pncp/normalize.test.ts`      |
+| Um estado não é sincronizado de novo em menos de 3 horas         | `syncAvailability`          | `src/lib/tenders/sync-policy.test.ts` |
 
 ## Decisões técnicas (resumo das ADRs)
 

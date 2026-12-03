@@ -139,8 +139,6 @@ try {
     'premium vê o roadmap com progresso',
     r.html.includes('Progresso geral') && r.html.includes('5 de 18 passos'),
   );
-  r = await get('/app/templates', premium);
-  check('premium vê templates', r.html.includes('Captação com investidores'));
   r = await get('/app/vagas', premium);
   check(
     'startup vê gestão das próprias vagas',
@@ -203,19 +201,37 @@ try {
       s.html.includes('pelo menos 20 caracteres'),
   );
 
-  // Conta gratuita: bloqueios
+  // Conta gratuita: comunidade liberada e roadmap Premium
   l = await login('startup-free@demo.local', 'Demo@123');
   const free = l.cookie;
   r = await get('/app/comunidade', free);
-  check('gratuito vê bloqueio da comunidade', r.html.includes('exclusivo do plano Premium'));
+  check('gratuito acessa a comunidade', r.res.status === 200 && r.html.includes('new-post-form'));
+  hidden = formHidden(r.html, 'data-testid="new-post-form"');
+  const forumTitle = 'Publicação de teste do plano gratuito';
+  s = await submit(
+    '/app/comunidade',
+    { ...hidden, title: forumTitle, content: 'Publicação criada pelo teste da comunidade.' },
+    free,
+  );
+  const forumPath = (s.res.headers.get('location') ?? '').replace(BASE, '');
+  check(
+    'gratuito cria publicação',
+    s.res.status === 303 && forumPath.startsWith('/app/comunidade/'),
+  );
+  if (forumPath.startsWith('/app/comunidade/')) {
+    r = await get(forumPath, free);
+    check('gratuito lê a publicação', r.res.status === 200 && r.html.includes(forumTitle));
+    hidden = formHidden(r.html, 'data-testid="reply-form"');
+    const replyContent = 'Resposta de teste do plano gratuito.';
+    await submit(forumPath, { ...hidden, content: replyContent }, free);
+    r = await get(forumPath, free);
+    check('gratuito responde à publicação', r.html.includes(replyContent));
+    hidden = formHidden(r.html, 'data-testid="community-post-delete-form"');
+    await submit(forumPath, hidden, free);
+  }
+
   r = await get('/app/roadmap', free);
   check('gratuito vê bloqueio do roadmap', r.html.includes('exclusivo do plano Premium'));
-  r = await get('/app/comunidade/qualquer', free);
-  check(
-    'rota premium interna redireciona para upgrade',
-    r.res.status === 307 &&
-      (r.res.headers.get('location') ?? '').includes('/app/premium?bloqueado=1'),
-  );
 
   // Prioridade premium no hackathon (janela aberta por 7 dias no seed)
   r = await get('/eventos', free);

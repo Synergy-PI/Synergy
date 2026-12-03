@@ -498,38 +498,6 @@ async function seedRoadmap(users: Awaited<ReturnType<typeof seedUsers>>) {
   }
 }
 
-async function seedTemplates() {
-  if ((await prisma.landingPageTemplate.count()) > 0) {
-    console.log('• templates já existem, pulando');
-    return;
-  }
-  await prisma.landingPageTemplate.createMany({
-    data: [
-      {
-        name: 'Captação com investidores',
-        category: 'Captação',
-        description:
-          'Landing page completa para apresentar a rodada: métricas, tese, time e chamada para o data room.',
-        fileUrl: '/templates/captacao-investidores.html',
-      },
-      {
-        name: 'Lista de espera (pré-lançamento)',
-        category: 'Pré-lançamento',
-        description:
-          'Página enxuta para captar e-mails antes do lançamento e validar interesse no produto.',
-        fileUrl: '/templates/pre-lancamento.html',
-      },
-      {
-        name: 'One-pager para investidores',
-        category: 'Captação',
-        description: 'Resumo executivo de uma página, pronto para imprimir ou enviar em PDF.',
-        fileUrl: '/templates/one-pager.html',
-      },
-    ],
-  });
-  console.log('✔ 3 templates de landing page');
-}
-
 async function seedForum(users: Awaited<ReturnType<typeof seedUsers>>) {
   if ((await prisma.forumPost.count()) > 0) {
     console.log('• fórum já tem publicações, pulando');
@@ -737,7 +705,6 @@ async function main() {
   await seedEvents(users);
   await seedJobs(users);
   await seedRoadmap(users);
-  await seedTemplates();
   await seedForum(users);
   console.log('Seed concluído.');
 }
