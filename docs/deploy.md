@@ -297,7 +297,7 @@ durante uma sincronização, basta pedi-la de novo na página.
 **Requisitos dos editais**: depois de cada sincronização, o `app` baixa em segundo plano os editais que casam
 com algum nicho (`https://pncp.gov.br/api/pncp`), um por vez; a fila fica no banco e é retomada quando o
 container reinicia. Falhas aparecem nos logs como `[requisitos] ...`. Para a organização por IA, defina
-`OPENROUTER_API_KEY` (opcional; cada startup pode usar a própria chave, cadastrada no perfil) e, se quiser
+`OPENROUTER_API_KEY` (opcional; cada usuário pode usar a própria chave, cadastrada no perfil) e, se quiser
 outro modelo, `OPENROUTER_MODEL`. As chaves dos usuários são cifradas com uma chave derivada de
 `SESSION_SECRET`: trocar o `SESSION_SECRET` obriga os usuários a cadastrá-las de novo.
 

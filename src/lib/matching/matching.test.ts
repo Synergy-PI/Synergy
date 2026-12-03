@@ -72,6 +72,54 @@ describe('evaluateCriteria', () => {
   });
 });
 
+describe('buildMatchAiInput', () => {
+  it('não envia nomes nem dados de contato das partes', () => {
+    const startup = {
+      ...lume,
+      pitch: `${lume.pitch} Fale com a Lume Criativo: contato@lume.art.br, (81) 99876-5432.`,
+    };
+    const investor = {
+      ...i02,
+      name: 'Marina Souza',
+      company: 'Souza Capital',
+      thesis: `${i02.thesis} Marina Souza (Souza Capital) responde em www.souzacapital.com.br.`,
+    };
+    const input = buildMatchAiInput(startup, investor);
+    for (const sensitive of [
+      'Lume Criativo',
+      'Marina Souza',
+      'Souza Capital',
+      'contato@lume.art.br',
+      '99876-5432',
+      'souzacapital',
+    ]) {
+      expect(input).not.toContain(sensitive);
+    }
+    expect(input).toContain('[e-mail]');
+    expect(input).toContain('[telefone]');
+    expect(input).toContain('[nome]');
+    expect(input).not.toContain('"nome"');
+  });
+
+  it('confere os trechos citados contra o texto filtrado que a IA recebeu', () => {
+    const startup = { ...lume, pitch: `${lume.pitch} Contato: contato@lume.art.br.` };
+    const parsed = parseMatchAiResponse(
+      JSON.stringify({
+        aderencia: 'media',
+        resumo: 'Há aderência parcial.',
+        argumentos: [
+          { texto: 'Informa um contato.', fonte: 'startup', trecho: 'Contato: [e-mail]' },
+        ],
+        divergencias: [],
+        perguntas: [],
+      }),
+      startup,
+      i02,
+    );
+    expect(parsed.ok && parsed.assessment.arguments).toHaveLength(1);
+  });
+});
+
 describe('parseMatchAiResponse', () => {
   it('aceita argumentos com trecho literal, mesmo com acentos e aspas diferentes', () => {
     const parsed = parseMatchAiResponse(

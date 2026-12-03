@@ -10,12 +10,8 @@ import { aiKeySchema } from '@/lib/validations/ai-key';
 
 async function authorize() {
   const user = await getCurrentUser();
+  // Qualquer tipo de conta pode cadastrar a própria chave; ela só é usada nos pedidos do próprio usuário.
   if (!user) return { error: errorState('Faça login para configurar a IA.') };
-  if (user.role !== 'STARTUP' && user.role !== 'ADMIN') {
-    return {
-      error: errorState('A IA é usada nas licitações, disponíveis para contas de startup.'),
-    };
-  }
   return { user };
 }
 

@@ -69,11 +69,16 @@ export default async function ProfilePage() {
     user.startup || user.investor ? listNiches() : Promise.resolve([]),
   ]);
 
-  // A IA organiza os requisitos das licitações, que são vistas por startups (e administradores).
-  const usesTenders = user.role === 'STARTUP' || user.role === 'ADMIN';
-  const [aiKey, aiSource] = usesTenders
-    ? await Promise.all([getUserAiKeyInfo(user.id), aiKeySource(user.id)])
-    : [null, 'none' as const];
+  // Todo tipo de conta pode cadastrar a própria chave; o texto mostra onde ela é usada para cada um.
+  const [aiKey, aiSource] = await Promise.all([getUserAiKeyInfo(user.id), aiKeySource(user.id)]);
+  const aiUses = [
+    ...(user.role === 'STARTUP' || user.role === 'ADMIN'
+      ? ['Licitações: organiza os requisitos de cada edital que você abrir.']
+      : []),
+    ...(user.role === 'STARTUP' || user.role === 'INVESTOR'
+      ? ['Matchmaking: compara a tese do investidor com o pitch e a descrição da startup.']
+      : []),
+  ];
 
   return (
     <div className="space-y-8">
@@ -135,44 +140,6 @@ export default async function ProfilePage() {
           </Card>
         ) : null}
 
-        {usesTenders ? (
-          <Card id="ia" className="scroll-mt-6 lg:col-start-2">
-            <CardHeader>
-              <CardTitle>Inteligência artificial nas licitações</CardTitle>
-              <CardDescription>
-                Com uma chave do OpenRouter, a IA organiza os requisitos de cada edital que você
-                abrir: separa as exigências das regras de procedimento e destaca as que mais
-                restringem a participação.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <AiKeyForm
-                saved={
-                  aiKey ? { last4: aiKey.last4, updatedLabel: formatDate(aiKey.updatedAt) } : null
-                }
-              />
-              <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">
-                <li>
-                  Sua chave é usada em uma chamada por edital, quando você abre os requisitos de uma
-                  licitação que a IA ainda não organizou. O resultado fica salvo e aparece para as
-                  outras startups.
-                </li>
-                <li>
-                  Os modelos gratuitos do OpenRouter permitem 50 chamadas por dia (1.000 para contas
-                  que já compraram US$ 10 em créditos).
-                </li>
-                <li>
-                  {aiSource === 'shared'
-                    ? 'Sem chave própria, você usa a chave compartilhada do Synergy, limitada a 15 editais por hora.'
-                    : aiSource === 'own'
-                      ? 'Se você remover a chave, os requisitos continuam disponíveis pela triagem por regras.'
-                      : 'Sem chave, os requisitos continuam disponíveis pela triagem por regras, sem a organização da IA.'}
-                </li>
-              </ul>
-            </CardContent>
-          </Card>
-        ) : null}
-
         {professional ? (
           <Card>
             <CardHeader>
@@ -186,6 +153,56 @@ export default async function ProfilePage() {
             </CardContent>
           </Card>
         ) : null}
+
+        <Card id="ia" className="scroll-mt-6 lg:col-start-2">
+          <CardHeader>
+            <CardTitle>Inteligência artificial</CardTitle>
+            <CardDescription>
+              Cadastre sua chave do OpenRouter para usar a IA do Synergy com a sua própria cota.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {aiUses.length > 0 ? (
+              <ul className="space-y-1 text-sm text-slate-700">
+                {aiUses.map((use) => (
+                  <li key={use}>{use}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-slate-600">
+                Nenhum recurso do seu tipo de conta usa IA por enquanto. A chave fica guardada para
+                quando houver.
+              </p>
+            )}
+            <AiKeyForm
+              saved={
+                aiKey ? { last4: aiKey.last4, updatedLabel: formatDate(aiKey.updatedAt) } : null
+              }
+            />
+            <ul className="list-disc space-y-1 pl-5 text-xs text-slate-500">
+              <li>
+                Sua chave é usada só nos pedidos feitos por você. Ela nunca é usada para outra
+                pessoa, nunca volta para o navegador e fica guardada cifrada (AES-256-GCM), presa à
+                sua conta.
+              </li>
+              <li>
+                Antes de qualquer texto ir para a IA, o Synergy remove nomes, e-mails, telefones,
+                links, CPF, CNPJ e outros dados pessoais.
+              </li>
+              <li>
+                Os modelos gratuitos do OpenRouter permitem 50 chamadas por dia (1.000 para contas
+                que já compraram US$ 10 em créditos).
+              </li>
+              <li>
+                {aiSource === 'shared'
+                  ? 'Sem chave própria, você usa a chave compartilhada do Synergy, com limite de uso.'
+                  : aiSource === 'own'
+                    ? 'Se você remover a chave, os recursos continuam funcionando por regras, sem a parte da IA.'
+                    : 'Sem chave, os recursos continuam funcionando por regras, sem a parte da IA.'}
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
