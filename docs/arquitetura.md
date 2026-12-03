@@ -147,8 +147,9 @@ flowchart LR
 - **IA opcional** (`requirements-ai.ts`): as cláusulas já localizadas vão numeradas ao modelo em uma única
   chamada; ele devolve, por cláusula, exigência ou procedimento, categoria, título curto e destaque. A
   resposta é conferida antes de gravar (todas as cláusulas, valores conhecidos, todo número do título
-  presente no texto). Usa a chave do OpenRouter do próprio usuário (perfil, cifrada) ou a do servidor
-  (`OPENROUTER_API_KEY`); sem chave, a tabela por regras continua disponível.
+  presente no texto). Usa a chave do OpenRouter de quem pediu (perfil, cifrada) ou a do servidor
+  (`OPENROUTER_API_KEY`); sem chave, a tabela por regras continua disponível. Ver
+  [Chaves de IA e dados enviados à IA](#chaves-de-ia-e-dados-enviados-à-ia).
 
 ## Conexões com IA (startup × investidor)
 
@@ -183,6 +184,22 @@ flowchart LR
 - Testes: `matching.test.ts` (os quatro cenários do enunciado, `fixtures.ts`) e `score.test.ts`. O seed cria
   as fichas (`lume@`, `lume-ideacao@`, `lume-sem-valor@`, `trilha@`, `palco@`, `atelie@`, `i02@` e
   `i02-expansao@demo.local`).
+
+## Chaves de IA e dados enviados à IA
+
+- **Chave por usuário**: qualquer tipo de conta cadastra a própria chave do OpenRouter no perfil
+  (`/app/perfil#ia`). Ela é usada só nos pedidos feitos pelo próprio usuário: as filas guardam quem pediu
+  (`aiRequestedById`, `requestedById`) e `resolveAiKey(userId)` (`src/lib/ai/keys.ts`) só lê a linha
+  desse usuário. Sem chave própria, vale a do servidor (`OPENROUTER_API_KEY`), se houver.
+- **Armazenamento**: a chave é cifrada com AES-256-GCM (`src/lib/crypto/secret-box.ts`), com chave
+  derivada de `SESSION_SECRET` por HKDF e o id do dono como dado autenticado: o valor cifrado não abre se
+  for copiado para a linha de outro usuário. Não dá para guardar só um hash, porque a chave precisa voltar
+  ao texto original para ser enviada ao OpenRouter. O navegador só vê os 4 últimos caracteres.
+- **Dados pessoais**: antes de sair para a IA, o texto livre dos usuários passa por `redactForAi`
+  (`src/lib/ai/redact.ts`, puro, com testes), que troca e-mails, links, telefones, CPF, CNPJ, CEP, perfis
+  de redes sociais e os nomes das partes por marcadores (`[e-mail]`, `[nome]`...). Na conexão
+  startup × investidor os nomes também não são enviados. Nas licitações só vão o objeto e as cláusulas do
+  edital, que são públicos; nenhum dado do usuário é enviado.
 
 ## Autenticação e autorização
 

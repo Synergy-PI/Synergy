@@ -27,6 +27,15 @@ describe('secret-box', () => {
     expect(openSecret('lixo', 'ai-key', SECRET)).toBeNull();
   });
 
+  it('só abre para o mesmo dono quando o valor foi cifrado com um dono', () => {
+    const sealed = sealSecret(KEY, 'ai-key', SECRET, 'usuario-a');
+    expect(openSecret(sealed, 'ai-key', SECRET, 'usuario-a')).toBe(KEY);
+    expect(openSecret(sealed, 'ai-key', SECRET, 'usuario-b')).toBeNull();
+    expect(openSecret(sealed, 'ai-key', SECRET)).toBeNull();
+    // Um valor cifrado sem dono também não abre como se fosse de alguém.
+    expect(openSecret(sealSecret(KEY, 'ai-key', SECRET), 'ai-key', SECRET, 'usuario-a')).toBeNull();
+  });
+
   it('exige um segredo forte para cifrar', () => {
     expect(() => sealSecret(KEY, 'ai-key', 'curto')).toThrow();
     expect(() => sealSecret(KEY, 'ai-key', undefined)).toThrow();

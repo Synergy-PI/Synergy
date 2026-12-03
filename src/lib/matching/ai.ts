@@ -5,6 +5,11 @@
 // investidor com o texto da startup, justifica a aderência e procura divergências entre o texto livre e
 // os campos da ficha (ex.: a ficha diz "Validação", a descrição diz "ainda estamos na ideação").
 // Toda afirmação precisa citar um trecho literal das fichas; o que não puder ser conferido é descartado.
+//
+// Dados pessoais não saem do Synergy: os nomes da startup, do investidor e da empresa dele não são
+// enviados, e o texto livre passa por `redactForAi` (e-mails, telefones, links, documentos e esses
+// nomes viram marcadores). A conferência dos trechos usa o mesmo texto filtrado que a IA recebeu.
+import { redactOptional } from '@/lib/ai/redact';
 import { formatCurrency } from '@/lib/format';
 import { startupStageLabels } from '@/lib/labels';
 import { fold } from '@/lib/tenders/text';
@@ -58,24 +63,33 @@ function clip(text: string | null, max: number): string | null {
   return text.length > max ? `${text.slice(0, max)}…` : text;
 }
 
-/** Conteúdo da mensagem enviada à IA: as duas fichas, com os valores já formatados. */
+/** Texto livre das fichas como a IA o recebe: sem dados pessoais nem os nomes das partes. */
+function freeTextForAi(startup: StartupCard, investor: InvestorCard) {
+  const options = { names: [startup.name, investor.name, investor.company] };
+  return {
+    pitch: redactOptional(startup.pitch, options),
+    description: redactOptional(startup.description, options),
+    thesis: redactOptional(investor.thesis, options),
+  };
+}
+
+/** Conteúdo da mensagem enviada à IA: as duas fichas, com os valores já formatados e sem identificação. */
 export function buildMatchAiInput(startup: StartupCard, investor: InvestorCard): string {
+  const text = freeTextForAi(startup, investor);
   return JSON.stringify({
     startup: {
-      nome: startup.name,
       setor: startup.nicheName ?? NOT_INFORMED,
       estagio: startupStageLabels[startup.stage],
       valor_buscado:
         startup.fundingAsk === null ? NOT_INFORMED : formatCurrency(startup.fundingAsk),
-      pitch: clip(startup.pitch, MAX_FREE_TEXT) ?? '',
-      descricao: clip(startup.description, MAX_FREE_TEXT) ?? '',
+      pitch: clip(text.pitch, MAX_FREE_TEXT) ?? '',
+      descricao: clip(text.description, MAX_FREE_TEXT) ?? '',
     },
     investidor: {
-      nome: investor.company ?? investor.name,
       setores: investor.niches.map((niche) => niche.name),
       estagios: investor.stages.map((stage) => startupStageLabels[stage]),
       faixa: formatTicketRange(investor.ticketMin, investor.ticketMax),
-      tese: clip(investor.thesis, MAX_FREE_TEXT) ?? '',
+      tese: clip(text.thesis, MAX_FREE_TEXT) ?? '',
     },
   });
 }
@@ -143,9 +157,10 @@ export function parseMatchAiResponse(
   }
   const fit = FIT_CODES[fitKey as keyof typeof FIT_CODES];
 
+  const text = freeTextForAi(startup, investor);
   const sourceText: Record<EvidenceSource, string> = {
-    startup: normalize(`${startup.pitch ?? ''}\n${startup.description ?? ''}`),
-    investor: normalize(investor.thesis ?? ''),
+    startup: normalize(`${text.pitch ?? ''}\n${text.description ?? ''}`),
+    investor: normalize(text.thesis ?? ''),
   };
   // Números que existem em alguma das fichas (inclusive formatados, como "R$ 120.000").
   // Os valores também podem ser escritos por extenso em milhares ("R$ 120 mil").

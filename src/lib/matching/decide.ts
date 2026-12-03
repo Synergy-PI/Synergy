@@ -13,7 +13,7 @@ import {
 } from './rules';
 
 /** Versão do módulo gravada em cada análise, para relacionar os testes à configuração usada. */
-export const MATCHING_VERSION = 'conexoes-1.2';
+export const MATCHING_VERSION = 'conexoes-1.3';
 
 /** O que aconteceu na etapa de IA. */
 export type AiRun =
