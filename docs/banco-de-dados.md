@@ -152,10 +152,10 @@ a licitação sai do banco.
 | `Event`                    | Eventos internos ou externos: datas, local/online, capacidade, `priorityUntil` (janela Premium)                                                                     |
 | `EventAttendance`          | Inscrição/presença (única por evento + usuário). Para investidores, é a presença pública                                                                            |
 | `JobPosting`               | Vagas publicadas por startups: tipo, modelo de trabalho, faixa salarial, habilidades, ativa/inativa                                                                 |
-| `ForumPost` / `ForumReply` | Comunidade (Premium): publicações e respostas com autor                                                                                                             |
+| `ForumPost` / `ForumReply` | Comunidade: publicações e respostas com autor                                                                                                                       |
 | `RoadmapStep`              | Passos do roadmap burocrático agrupados por fase (seed)                                                                                                             |
 | `RoadmapProgress`          | Passos concluídos por startup (único por startup + passo)                                                                                                           |
-| `LandingPageTemplate`      | Catálogo de templates (arquivos em `public/templates`)                                                                                                              |
+| `LandingPageTemplate`      | Tabela legada                                                                                                                                                       |
 | `Tender`                   | Licitações com propostas abertas copiadas da API oficial do PNCP (única por `pncpId`); `searchText` é o objeto normalizado usado na busca por nicho e palavra-chave |
 | `TenderSync`               | Controle da sincronização de licitações por estado (uma linha por UF): situação, progresso e data da última atualização completa                                    |
 | `TenderAnalysis`           | Fila e resultado da leitura dos documentos de uma licitação (1:1 com `Tender`): situação, tentativas, documentos lidos e a organização opcional por IA              |

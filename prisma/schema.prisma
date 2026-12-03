@@ -23,7 +23,7 @@ enum Role {
   ADMIN
 }
 
-/// Plano da conta. Recursos premium: comunidade, roadmap burocrático e templates.
+/// Plano da conta. Recursos Premium: roadmap burocrático e prioridade em eventos.
 enum Plan {
   FREE
   PREMIUM
@@ -308,7 +308,7 @@ model ForumReply {
 }
 
 // ---------------------------------------------------------------------------
-// Roadmap burocrático e templates (Premium)
+// Roadmap burocrático (Premium)
 // ---------------------------------------------------------------------------
 
 /// Passo do roadmap burocrático (CNPJ, contrato social, marca, etc.). Conteúdo vem do seed.
@@ -336,7 +336,7 @@ model RoadmapProgress {
   @@unique([startupId, stepId])
 }
 
-/// Template de landing page para captação. O arquivo fica em /public/templates.
+/// Modelo legado preservado para manter os dados existentes.
 model LandingPageTemplate {
   id          Int    @id @default(autoincrement())
   name        String

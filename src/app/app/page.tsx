@@ -6,7 +6,6 @@ import {
   CalendarDays,
   Crown,
   Landmark,
-  LayoutTemplate,
   Lock,
   MessageSquare,
   Plus,
@@ -57,14 +56,12 @@ export default async function DashboardPage({
       icon: MessageSquare,
       title: 'Comunidade',
       description: 'Fórum de suporte mútuo entre startups.',
-      locked: !premium,
     },
     {
       href: '/app/eventos',
       icon: CalendarDays,
       title: 'Eventos',
       description: `${stats.upcomingEvents} evento${stats.upcomingEvents === 1 ? '' : 's'} nos próximos dias.`,
-      locked: false,
     },
     {
       href: '/app/vagas',
@@ -74,16 +71,14 @@ export default async function DashboardPage({
         user.role === 'STARTUP'
           ? `${myJobs.length} vaga${myJobs.length === 1 ? '' : 's'} publicada${myJobs.length === 1 ? '' : 's'}.`
           : `${stats.activeJobs} vaga${stats.activeJobs === 1 ? '' : 's'} aberta${stats.activeJobs === 1 ? '' : 's'} no mural.`,
-      locked: false,
     },
     {
       href: '/app/premium',
       icon: Crown,
       title: 'Premium',
       description: premium
-        ? 'Roadmap burocrático e templates liberados.'
-        : 'Desbloqueie o roadmap e os templates.',
-      locked: false,
+        ? 'Roadmap burocrático liberado e prioridade em eventos.'
+        : 'Desbloqueie o roadmap e a prioridade em eventos.',
     },
   ];
 
@@ -129,12 +124,7 @@ export default async function DashboardPage({
           >
             <Card className="h-full transition-colors group-hover:border-brand-300">
               <CardContent className="flex h-full flex-col gap-3 p-5">
-                <div className="flex items-center justify-between">
-                  <section.icon className="size-6 text-brand-600" aria-hidden />
-                  {section.locked ? (
-                    <Lock className="size-4 text-amber-500" aria-label="Exclusivo Premium" />
-                  ) : null}
-                </div>
+                <section.icon className="size-6 text-brand-600" aria-hidden />
                 <div>
                   <h2 className="font-semibold text-slate-900">{section.title}</h2>
                   <p className="mt-1 text-sm text-slate-600">{section.description}</p>
@@ -319,15 +309,6 @@ export default async function DashboardPage({
               >
                 <Route className="size-4 text-brand-600" aria-hidden />
                 Roadmap burocrático
-                {!premium ? <Lock className="ml-auto size-3.5 text-amber-500" aria-hidden /> : null}
-              </Link>
-              <Link
-                data-testid="dashboard-templates-link"
-                href="/app/templates"
-                className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 hover:border-brand-300"
-              >
-                <LayoutTemplate className="size-4 text-brand-600" aria-hidden />
-                Templates de landing page
                 {!premium ? <Lock className="ml-auto size-3.5 text-amber-500" aria-hidden /> : null}
               </Link>
             </CardContent>

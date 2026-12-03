@@ -4,26 +4,25 @@ Relação entre o documento de checkpoint do PI, o que o MVP entrega e o que fal
 
 ## Requisitos funcionais
 
-| Requisito                                                                     | Status | Onde está / observações                                                 |
-| ----------------------------------------------------------------------------- | ------ | ----------------------------------------------------------------------- |
-| Cadastro de usuários com perfis distintos (Startup, Investidor, Profissional) | ✅     | `/cadastro`, `src/actions/auth.ts`, perfis 1:1 no banco                 |
-| Investidores anjo sinalizam publicamente em quais eventos estarão presentes   | ✅     | `/eventos/[id]` → "Confirmar presença publicamente"; aparece nos cards  |
-| Bloquear comunidade e roadmap burocrático para contas no plano gratuito       | ✅     | `requirePremium`, `PremiumGate`; upgrade **simulado** em `/app/premium` |
-| Publicação, edição e exclusão de vagas pelas startups                         | ✅     | `/app/vagas`, `src/actions/jobs.ts` (inclui ativar/desativar)           |
+| Requisito                                                                     | Status | Onde está / observações                                                |
+| ----------------------------------------------------------------------------- | ------ | ---------------------------------------------------------------------- |
+| Cadastro de usuários com perfis distintos (Startup, Investidor, Profissional) | ✅     | `/cadastro`, `src/actions/auth.ts`, perfis 1:1 no banco                |
+| Investidores anjo sinalizam publicamente em quais eventos estarão presentes   | ✅     | `/eventos/[id]` → "Confirmar presença publicamente"; aparece nos cards |
+| Reservar o roadmap burocrático para contas Premium                            | ✅     | `hasPremium`, `PremiumGate`; upgrade **simulado** em `/app/premium`    |
+| Publicação, edição e exclusão de vagas pelas startups                         | ✅     | `/app/vagas`, `src/actions/jobs.ts` (inclui ativar/desativar)          |
 
 ## Escopo definido
 
-| Item do escopo                                    | Status | Observações                                                                                                           |
-| ------------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
-| Cadastro e segmentação de startups por nicho      | ✅/🔜  | Nicho no cadastro e perfil. **Falta** um diretório público de startups filtrável por nicho                            |
-| Aba de eventos externos e internos                | ✅     | `origin` INTERNAL/EXTERNAL, link externo                                                                              |
-| Sistema de prioridade de inscrição                | ✅     | `priorityUntil`: janela exclusiva Premium + capacidade                                                                |
-| Confirmação de presença de investidores anjo      | ✅     | Lista pública no evento                                                                                               |
-| Mural de vagas fixas e freelancer                 | ✅     | Tipos CLT/PJ/Freelancer/Estágio com filtros                                                                           |
-| Fórum de comunidade (Premium)                     | ✅     | Publicações e respostas; exclusão por autor/admin                                                                     |
-| Roadmap burocrático (Premium)                     | ✅     | 18 passos em 4 fases com progresso por startup                                                                        |
-| Templates de landing page para captação (Premium) | ✅     | 3 templates HTML em `public/templates`                                                                                |
-| Licitações por nicho (fora do escopo original)    | ✅/🔜  | `/app/licitacoes`: editais abertos do PNCP que casam com o nicho da startup. **Falta** o resumo dos requisitos com IA |
+| Item do escopo                                 | Status | Observações                                                                                                           |
+| ---------------------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------- |
+| Cadastro e segmentação de startups por nicho   | ✅/🔜  | Nicho no cadastro e perfil. **Falta** um diretório público de startups filtrável por nicho                            |
+| Aba de eventos externos e internos             | ✅     | `origin` INTERNAL/EXTERNAL, link externo                                                                              |
+| Sistema de prioridade de inscrição             | ✅     | `priorityUntil`: janela exclusiva Premium + capacidade                                                                |
+| Confirmação de presença de investidores anjo   | ✅     | Lista pública no evento                                                                                               |
+| Mural de vagas fixas e freelancer              | ✅     | Tipos CLT/PJ/Freelancer/Estágio com filtros                                                                           |
+| Fórum de comunidade nos dois planos            | ✅     | Publicações e respostas; exclusão por autor/admin                                                                     |
+| Roadmap burocrático (Premium)                  | ✅     | 18 passos em 4 fases com progresso por startup                                                                        |
+| Licitações por nicho (fora do escopo original) | ✅/🔜  | `/app/licitacoes`: editais abertos do PNCP que casam com o nicho da startup. **Falta** o resumo dos requisitos com IA |
 
 Fora do escopo (mantido): matching automático de startups similares; consultoria ao vivo.
 
@@ -73,7 +72,7 @@ A primeira etapa (encontrar editais) está pronta. Próximos passos, em ordem su
 
 - Categorias e busca no fórum; marcar resposta como solução.
 - Métricas no painel admin (cadastros por semana, eventos mais procurados).
-- Exportar roadmap como PDF; mais templates de landing page.
+- Exportar o roadmap como PDF.
 - Modo escuro.
 
 ## Próximas entregas do checkpoint (mapeamento)

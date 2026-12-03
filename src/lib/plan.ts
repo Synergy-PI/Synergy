@@ -6,20 +6,10 @@ export type PlanUser = { plan: Plan; role: Role };
 
 export const PREMIUM_FEATURES = [
   {
-    title: 'Comunidade de suporte',
-    description: 'Fórum exclusivo para trocar experiências e pedir ajuda a outras startups.',
-    href: '/app/comunidade',
-  },
-  {
     title: 'Roadmap burocrático',
     description:
       'Checklist guiado de formalização, tributos, marca e captação, com progresso salvo.',
     href: '/app/roadmap',
-  },
-  {
-    title: 'Templates de landing page',
-    description: 'Páginas prontas para apresentar a startup a investidores e captar leads.',
-    href: '/app/templates',
   },
   {
     title: 'Prioridade em eventos',

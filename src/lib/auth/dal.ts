@@ -5,7 +5,6 @@ import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import type { Role } from '@/generated/prisma/enums';
 import { prisma } from '@/lib/prisma';
-import { hasPremium } from '@/lib/plan';
 import { readSession } from './session';
 
 /** Sessão da requisição atual (memoizada por requisição com React cache). */
@@ -52,12 +51,5 @@ export async function requireRole(roles: Role[], nextPath = '/app'): Promise<Cur
   if (user.role !== 'ADMIN' && !roles.includes(user.role)) {
     redirect('/app?erro=sem-permissao');
   }
-  return user;
-}
-
-/** Exige plano Premium; caso contrário leva à página de upgrade. */
-export async function requirePremium(nextPath = '/app'): Promise<CurrentUser> {
-  const user = await requireUser(nextPath);
-  if (!hasPremium(user)) redirect('/app/premium?bloqueado=1');
   return user;
 }

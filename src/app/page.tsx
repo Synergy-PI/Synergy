@@ -38,14 +38,13 @@ const features = [
   {
     icon: MessageSquare,
     title: 'Comunidade',
-    description: 'Fórum de suporte mútuo entre startups registradas, exclusivo do plano Premium.',
+    description: 'Fórum de suporte mútuo disponível no plano gratuito.',
     href: '/app/comunidade',
   },
   {
     icon: Crown,
     title: 'Premium',
-    description:
-      'Roadmap burocrático guiado e templates de landing page para captação de recursos.',
+    description: 'Roadmap burocrático guiado e prioridade de inscrição em eventos.',
     href: '/app/premium',
   },
 ];
@@ -225,8 +224,7 @@ export default async function HomePage() {
                 Organize a burocracia e capte recursos com mais confiança.
               </h2>
               <p className="text-slate-300">
-                Comunidade de suporte, roadmap burocrático com progresso salvo, templates de landing
-                page e prioridade de inscrição em eventos.
+                Roadmap burocrático com progresso salvo e prioridade de inscrição em eventos.
               </p>
             </div>
             <Link

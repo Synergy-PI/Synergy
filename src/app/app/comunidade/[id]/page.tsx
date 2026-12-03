@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Trash2 } from 'lucide-react';
 import { deleteForumPost, deleteForumReply } from '@/actions/forum';
-import { requirePremium } from '@/lib/auth/dal';
+import { requireUser } from '@/lib/auth/dal';
 import { getForumPostById } from '@/lib/data/forum';
 import { formatDateTime } from '@/lib/format';
 import { roleLabels } from '@/lib/labels';
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CommunityPostPage({ params }: Props) {
   const { id } = await params;
-  const user = await requirePremium(`/app/comunidade/${id}`);
+  const user = await requireUser(`/app/comunidade/${id}`);
   const post = await getForumPostById(id);
   if (!post) notFound();
 

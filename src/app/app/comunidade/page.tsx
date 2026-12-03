@@ -5,8 +5,6 @@ import { requireUser } from '@/lib/auth/dal';
 import { listForumPosts } from '@/lib/data/forum';
 import { formatRelative } from '@/lib/format';
 import { roleLabels } from '@/lib/labels';
-import { hasPremium } from '@/lib/plan';
-import { PremiumGate } from '@/components/premium/premium-gate';
 import { Alert } from '@/components/ui/alert';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -23,18 +21,6 @@ export default async function CommunityPage({
   searchParams: Promise<{ excluida?: string }>;
 }) {
   const [user, params] = await Promise.all([requireUser('/app/comunidade'), searchParams]);
-
-  if (!hasPremium(user)) {
-    return (
-      <div className="space-y-8">
-        <PageHeader eyebrow="Comunidade" title="Fórum de suporte entre startups" />
-        <PremiumGate
-          feature="A comunidade"
-          description="Troque experiências, tire dúvidas sobre burocracia e captação e receba apoio de outras startups registradas."
-        />
-      </div>
-    );
-  }
 
   const posts = await listForumPosts();
 
