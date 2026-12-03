@@ -44,15 +44,16 @@ export default async function CommunityPage({
         eyebrow="Comunidade"
         title="Fórum de suporte entre startups"
         description="Um espaço de apoio mútuo: compartilhe aprendizados, peça ajuda e responda a outras startups."
-        actions={<NewPostForm />}
       />
       {params.excluida ? <Alert variant="success">Publicação excluída.</Alert> : null}
+
+      <NewPostForm userName={user.name} />
 
       {posts.length === 0 ? (
         <EmptyState
           icon={MessagesSquare}
           title="Ainda não há publicações"
-          description="Seja a primeira pessoa a abrir uma conversa com a comunidade."
+          description="Seja a primeira pessoa a abrir uma conversa: escreva no campo acima."
         />
       ) : (
         <ul className="space-y-3">
