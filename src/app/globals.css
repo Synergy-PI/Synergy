@@ -32,3 +32,20 @@ body {
   white-space: pre-line;
   line-height: 1.7;
 }
+
+/*
+ * Estilos padrão dos componentes de Card. Ficam na camada "components", que tem
+ * prioridade menor que "utilities": assim classes passadas em className (ex.: p-5)
+ * sempre sobrescrevem o padrão (cn() apenas concatena, não resolve conflitos).
+ */
+@layer components {
+  .card-header {
+    @apply flex flex-col gap-1.5 p-6;
+  }
+  .card-content {
+    @apply p-6 pt-0;
+  }
+  .card-footer {
+    @apply flex items-center gap-3 p-6 pt-0;
+  }
+}
